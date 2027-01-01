@@ -236,7 +236,7 @@ export default function HexCanvas({
           <g key={`route-flow-${route.id}`} data-testid="route-flow" pointerEvents="none">
             <path d={d} fill="none" stroke="#fbbf24" strokeWidth="14" strokeLinecap="round" strokeLinejoin="round" opacity="0.5" filter="url(#route-glow)" />
             <path d={d} fill="none" stroke="#fde68a" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" opacity="0.55" />
-            <path d={d} fill="none" stroke="#ffffff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" strokeDasharray="14 10" className="route-flow" />
+            <path d={d} fill="none" stroke="#000000" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" strokeDasharray="14 10" className="route-flow" />
           </g>
         );
       })}
