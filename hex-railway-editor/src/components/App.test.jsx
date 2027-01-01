@@ -97,27 +97,6 @@ describe('railway editor', () => {
     expect(window.__appDebug.layout.tiles[0].flipY).toBe(true);
   });
 
-  it('cycles track occupancy with the S tool and records undo and redo', () => {
-    render(<App />);
-    const cell = document.querySelector('[data-hex="0,0"]');
-    fireEvent(cell, new MouseEvent('pointerdown', { bubbles: true, button: 0 }));
-    fireEvent(cell, new MouseEvent('pointerup', { bubbles: true, button: 0 }));
-    fireEvent.keyDown(window, { key: 's' });
-    expect(screen.getByRole('button', { name: 'Track State' })).toBeInTheDocument();
-    fireEvent(cell, new MouseEvent('pointerdown', { bubbles: true, button: 0 }));
-    fireEvent(cell, new MouseEvent('pointerup', { bubbles: true, button: 0 }));
-    expect(window.__appDebug.layout.tiles[0].trackState).toBe('reserved');
-    expect(document.querySelector('[data-track-state="reserved"]')).toBeInTheDocument();
-    fireEvent(cell, new MouseEvent('pointerdown', { bubbles: true, button: 0 }));
-    fireEvent(cell, new MouseEvent('pointerup', { bubbles: true, button: 0 }));
-    expect(window.__appDebug.layout.tiles[0].trackState).toBe('occupied');
-    expect(document.querySelector('[data-track-state="occupied"]')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: /^undo$/i }));
-    expect(window.__appDebug.layout.tiles[0].trackState).toBe('reserved');
-    fireEvent.click(screen.getByRole('button', { name: /^redo$/i }));
-    expect(window.__appDebug.layout.tiles[0].trackState).toBe('occupied');
-  });
-
   it('places a signal track tile with a built-in signal that follows rotation', () => {
     render(<App />);
     const cell = document.querySelector('[data-hex="0,0"]');

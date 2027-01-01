@@ -88,13 +88,3 @@ export function flipTile(tiles, q, r, axis, pieces) {
     return normalizeTile({ ...item, [key]: !item[key] }, pieces);
   });
 }
-
-export function cycleTrackState(tiles, q, r, pieces) {
-  const states = ['free', 'reserved', 'occupied'];
-  return tiles.map((item) => {
-    if (item.q !== q || item.r !== r) return item;
-    const current = states.includes(item.trackState) ? item.trackState : 'free';
-    const next = states[(states.indexOf(current) + 1) % states.length];
-    return normalizeTile({ ...item, trackState: next }, pieces);
-  });
-}

@@ -5,7 +5,7 @@ import Toolbar from './Toolbar.jsx';
 import { trackPalette } from '../config/trackPalette.js';
 import { getLayoutBounds } from '../utils/exporters.js';
 import { createHistoryState, historyReducer } from '../utils/history.js';
-import { placeTile, removeTile, rotateTile, toggleSwitchState, isSwitchTile, flipTile, cycleTrackState } from '../utils/layout.js';
+import { placeTile, removeTile, rotateTile, toggleSwitchState, isSwitchTile, flipTile } from '../utils/layout.js';
 import { buildLayoutSvg, downloadBlob, layoutToJson, parseLayoutJson, svgToPngBlob } from '../utils/exporters.js';
 import { findInterlockingRoute, lockRoute, cancelRoute, findRouteByStartSignal, resetInterlocking } from '../utils/interlocking.js';
 
@@ -150,9 +150,6 @@ export default function App() {
       } else if (!event.ctrlKey && !event.metaKey && key === 'v') {
         event.preventDefault();
         flipBrush('y');
-      } else if (!event.ctrlKey && !event.metaKey && key === 's') {
-        event.preventDefault();
-        setMode('trackState');
       }
     };
     window.addEventListener('keydown', handler);
@@ -193,9 +190,6 @@ export default function App() {
     } else if (activeMode === 'toggle') {
       if (!current.tiles.some((tile) => tile.q === q && tile.r === r && isSwitchTile(tile, trackPalette))) return;
       tiles = toggleSwitchState(tiles, q, r, trackPalette);
-    } else if (activeMode === 'trackState') {
-      if (!current.tiles.some((tile) => tile.q === q && tile.r === r)) return;
-      tiles = cycleTrackState(tiles, q, r, trackPalette);
     } else if (activeMode === 'eraser') {
       if (!current.tiles.some((tile) => tile.q === q && tile.r === r)) return;
       tiles = removeTile(tiles, q, r);
@@ -342,7 +336,7 @@ export default function App() {
               <span><strong className="text-slate-700">Right click:</strong> erase</span>
               <span><strong className="text-slate-700">Middle mouse / Space + drag:</strong> pan</span>
               <span><strong className="text-slate-700">T / Alt+click:</strong> toggle switch</span>
-              <span><strong className="text-slate-700">H / V:</strong> flip brush or selected tile · <strong className="text-slate-700">S:</strong> cycle track state</span>
+              <span><strong className="text-slate-700">H / V:</strong> flip brush or selected tile</span>
               <span><strong className="text-slate-700">Ctrl+Z / Ctrl+Y:</strong> undo / redo</span>
             </div>
           </section>

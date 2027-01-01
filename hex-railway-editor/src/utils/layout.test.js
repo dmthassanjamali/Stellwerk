@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { placeTile, removeTile, rotateTile, toggleSwitchState, flipTile, cycleTrackState } from './layout.js';
+import { placeTile, removeTile, rotateTile, toggleSwitchState, flipTile } from './layout.js';
 
 describe('track tile operations', () => {
   const straight = { q: 1, r: 2, tileId: 'straight', rotation: 0 };
@@ -37,18 +37,6 @@ describe('track tile operations', () => {
     expect(horizontal[0].trackState).toBe('reserved');
     expect(horizontal[1]).toBe(other);
     expect(flipTile(horizontal, 1, 2, 'y')[0].flipY).toBe(true);
-  });
-
-  it('cycles occupancy through free, reserved, and occupied', () => {
-    const other = { q: 2, r: 2, tileId: 'straight', rotation: 0 };
-    let tiles = [{ ...straight, trackState: 'free' }, other];
-    tiles = cycleTrackState(tiles, 1, 2);
-    expect(tiles[0].trackState).toBe('reserved');
-    tiles = cycleTrackState(tiles, 1, 2);
-    expect(tiles[0].trackState).toBe('occupied');
-    tiles = cycleTrackState(tiles, 1, 2);
-    expect(tiles[0].trackState).toBe('free');
-    expect(tiles[1]).toBe(other);
   });
 
   it('derives built-in signals from the tile type and rotation', () => {
