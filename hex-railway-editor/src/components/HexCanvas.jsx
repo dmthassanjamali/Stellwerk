@@ -219,6 +219,21 @@ export default function HexCanvas({
           />
         ));
       })}
+      {(layout.activeRoutes || []).map((route) => {
+        const pathHexes = route.pathHexes || [];
+        if (pathHexes.length < 2) return null;
+        const points = pathHexes.map((hex) => {
+          const { x, y } = hexToPixel(hex.q, hex.r, HEX_SIZE);
+          return `${x},${y}`;
+        });
+        const d = `M ${points.join(' L ')}`;
+        return (
+          <g key={`route-flow-${route.id}`} data-testid="route-flow" pointerEvents="none">
+            <path d={d} fill="none" stroke="#facc15" strokeWidth="10" strokeLinecap="round" strokeLinejoin="round" opacity="0.18" />
+            <path d={d} fill="none" stroke="#facc15" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" strokeDasharray="12 8" className="route-flow" />
+          </g>
+        );
+      })}
       {showCoordinates && hexes.map((cell) => (
         <text key={`label-${cell.q},${cell.r}`} x={cell.center.x} y={cell.center.y + 4} textAnchor="middle" fontSize="10" fill={darkMode ? '#94a3b8' : '#64748b'} pointerEvents="none">({cell.q}, {cell.r})</text>
       ))}

@@ -20,3 +20,10 @@ kbd { font-family: inherit; }
   50% { opacity: 1; stroke-width: 4; }
 }
 .signal-pulse { animation: signalPulse 1.2s ease-in-out infinite; }
+
+@keyframes routeFlow {
+  to { stroke-dashoffset: -20; }
+}
+.route-flow {
+  animation: routeFlow 0.8s linear infinite;
+}

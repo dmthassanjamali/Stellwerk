@@ -63,4 +63,46 @@ describe('HexCanvas track visuals', () => {
     expect(container.querySelector('[data-signal-hitbox]')).not.toBeNull();
     expect(container.querySelector('[data-tile] text')).toBeNull();
   });
+
+  it('renders an animated flow path for active routes', () => {
+    const { container } = render(
+      <HexCanvas
+        layout={{
+          columns: 3, rows: 1,
+          tiles: [
+            { q: 0, r: 0, tileId: 'signal-straight', rotation: 0, trackState: 'reserved' },
+            { q: 1, r: 0, tileId: 'straight', rotation: 0, trackState: 'reserved' },
+            { q: 2, r: 0, tileId: 'signal-straight', rotation: 0, trackState: 'reserved' },
+          ],
+          activeRoutes: [{
+            id: 'route-1',
+            pathHexes: [{ q: 0, r: 0 }, { q: 1, r: 0 }, { q: 2, r: 0 }],
+            reservedHexes: [{ q: 1, r: 0 }],
+          }],
+        }}
+        pieces={[piece]}
+        trackSvgs={trackSvgs}
+        selectedPiece={piece}
+        brushRotation={0}
+        brushFlipX={false}
+        brushFlipY={false}
+        mode="place"
+        showGrid
+        showCoordinates={false}
+        darkMode
+        camera={{ x: -200, y: -200, width: 800, height: 600 }}
+        hover={null}
+        onCameraChange={vi.fn()}
+        onApply={vi.fn()}
+        onHover={vi.fn()}
+      />,
+    );
+    const flowGroup = container.querySelector('[data-testid="route-flow"]');
+    expect(flowGroup).not.toBeNull();
+    const flowPaths = container.querySelectorAll('.route-flow');
+    expect(flowPaths.length).toBe(1);
+    expect(flowPaths[0].getAttribute('stroke')).toBe('#facc15');
+    expect(flowPaths[0].getAttribute('stroke-dasharray')).toBe('12 8');
+    expect(flowPaths[0].getAttribute('d')).toContain('L');
+  });
 });
