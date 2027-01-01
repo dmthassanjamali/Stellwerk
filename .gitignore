@@ -2,3 +2,4 @@
 server/data.json
 .package.json.swp
 *.swp
+.tools/
