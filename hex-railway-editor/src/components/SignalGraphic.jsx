@@ -1,10 +1,10 @@
-import { signalSvg } from '../utils/signalVisuals.js';
+import { signalSvg, SIGNAL_SCALE } from '../utils/signalVisuals.js';
 
 export default function SignalGraphic({ signal, cx, cy, selected = false, onSelect, ghost = false }) {
   const direction = signal.direction || 0;
   const radians = direction * Math.PI / 180;
-  const hitX = cx - 26 * Math.cos(radians);
-  const hitY = cy - 26 * Math.sin(radians);
+  const hitX = cx - 26 * SIGNAL_SCALE * Math.cos(radians);
+  const hitY = cy - 26 * SIGNAL_SCALE * Math.sin(radians);
   return (
     <g pointerEvents={ghost ? 'none' : 'visiblePainted'}>
       <g pointerEvents="none" dangerouslySetInnerHTML={{ __html: signalSvg(signal, cx, cy, { selected }) }} />
@@ -15,7 +15,7 @@ export default function SignalGraphic({ signal, cx, cy, selected = false, onSele
         data-direction={direction}
         cx={hitX}
         cy={hitY}
-        r="9"
+        r={9 * SIGNAL_SCALE}
         fill="transparent"
         stroke="transparent"
         pointerEvents={ghost ? 'none' : 'all'}

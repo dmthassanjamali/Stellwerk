@@ -9,7 +9,7 @@ describe('signal graphics', () => {
   it('places the pushbutton backward and the mast on the right-hand side', () => {
     const document = documentFor(signalSvg({ direction: 0, aspect: 'red' }, 100, 200));
     const group = document.querySelector('g[data-signal]');
-    expect(group.getAttribute('transform')).toBe('translate(100 200) rotate(0)');
+    expect(group.getAttribute('transform')).toBe('translate(100 200) rotate(0) scale(1.25)');
     const button = document.querySelector('[data-signal-pushbutton]');
     expect(button.getAttribute('cx')).toBe('-26');
     expect(button.getAttribute('cy')).toBe('0');
@@ -31,7 +31,7 @@ describe('signal graphics', () => {
 
   it('rotates opposing signals and shows the correct two aspects', () => {
     const redDocument = documentFor(signalSvg({ direction: 180, aspect: 'red' }, 100, 200));
-    expect(redDocument.querySelector('g[data-signal]').getAttribute('transform')).toBe('translate(100 200) rotate(180)');
+    expect(redDocument.querySelector('g[data-signal]').getAttribute('transform')).toBe('translate(100 200) rotate(180) scale(1.25)');
     expect(redDocument.querySelector('[data-lens="red"]').getAttribute('fill')).toBe('#ef4444');
     expect(redDocument.querySelector('[data-lens="green"]').getAttribute('fill')).toBe('#052e16');
     const greenDocument = documentFor(signalSvg({ direction: 0, aspect: 'green' }, 100, 200));
