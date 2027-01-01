@@ -22,8 +22,8 @@ kbd { font-family: inherit; }
 .signal-pulse { animation: signalPulse 1.2s ease-in-out infinite; }
 
 @keyframes routeFlow {
-  to { stroke-dashoffset: -20; }
+  to { stroke-dashoffset: -24; }
 }
 .route-flow {
-  animation: routeFlow 0.8s linear infinite;
+  animation: routeFlow 0.9s linear infinite;
 }

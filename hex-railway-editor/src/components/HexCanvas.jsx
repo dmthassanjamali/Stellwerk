@@ -153,6 +153,11 @@ export default function HexCanvas({
       onPointerLeave={() => { if (!dragRef.current) onHover(null); }}
       onContextMenu={(event) => event.preventDefault()}
     >
+      <defs>
+        <filter id="route-glow" x="-50%" y="-50%" width="200%" height="200%">
+          <feGaussianBlur stdDeviation="4" />
+        </filter>
+      </defs>
       <rect x={bounds.x} y={bounds.y} width={bounds.width} height={bounds.height} fill={background} />
       {hexes.map((cell) => {
         const points = vertices.map((vertex) => `${cell.center.x + vertex.x},${cell.center.y + vertex.y}`).join(' ');
@@ -229,8 +234,9 @@ export default function HexCanvas({
         const d = `M ${points.join(' L ')}`;
         return (
           <g key={`route-flow-${route.id}`} data-testid="route-flow" pointerEvents="none">
-            <path d={d} fill="none" stroke="#facc15" strokeWidth="10" strokeLinecap="round" strokeLinejoin="round" opacity="0.18" />
-            <path d={d} fill="none" stroke="#facc15" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" strokeDasharray="12 8" className="route-flow" />
+            <path d={d} fill="none" stroke="#fbbf24" strokeWidth="14" strokeLinecap="round" strokeLinejoin="round" opacity="0.5" filter="url(#route-glow)" />
+            <path d={d} fill="none" stroke="#fde68a" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" opacity="0.55" />
+            <path d={d} fill="none" stroke="#ffffff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" strokeDasharray="14 10" className="route-flow" />
           </g>
         );
       })}

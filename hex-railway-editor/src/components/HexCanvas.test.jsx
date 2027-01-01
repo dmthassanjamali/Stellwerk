@@ -101,8 +101,10 @@ describe('HexCanvas track visuals', () => {
     expect(flowGroup).not.toBeNull();
     const flowPaths = container.querySelectorAll('.route-flow');
     expect(flowPaths.length).toBe(1);
-    expect(flowPaths[0].getAttribute('stroke')).toBe('#facc15');
-    expect(flowPaths[0].getAttribute('stroke-dasharray')).toBe('12 8');
+    expect(flowPaths[0].getAttribute('stroke')).toBe('#ffffff');
+    expect(flowPaths[0].getAttribute('stroke-dasharray')).toBe('14 10');
     expect(flowPaths[0].getAttribute('d')).toContain('L');
+    const halo = flowGroup.querySelector('path[filter="url(#route-glow)"]');
+    expect(halo).not.toBeNull();
   });
 });
