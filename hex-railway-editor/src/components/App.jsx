@@ -7,7 +7,7 @@ import { getLayoutBounds } from '../utils/exporters.js';
 import { createHistoryState, historyReducer } from '../utils/history.js';
 import { placeTile, removeTile, rotateTile, toggleSwitchState, isSwitchTile, flipTile, cycleTrackState, addSignal, removeSignal } from '../utils/layout.js';
 import { buildLayoutSvg, downloadBlob, layoutToJson, parseLayoutJson, svgToPngBlob } from '../utils/exporters.js';
-import { findInterlockingRoute, lockRoute, cancelRoute, resetInterlocking } from '../utils/interlocking.js';
+import { findInterlockingRoute, lockRoute, cancelRoute, findRouteByStartSignal, resetInterlocking } from '../utils/interlocking.js';
 
 const initialLayout = { columns: 20, rows: 15, tiles: [], activeRoutes: [] };
 const initialBounds = getLayoutBounds(initialLayout, HEX_SIZE, 30);
@@ -70,15 +70,19 @@ export default function App() {
 
   const cancelActiveRoute = useCallback(() => {
     const current = layoutRef.current;
-    const route = (current.activeRoutes || [])[0];
+    if (!startSignal) {
+      setStatus('Select the starting signal of the route to cancel.');
+      return;
+    }
+    const route = findRouteByStartSignal(current.activeRoutes, startSignal);
     if (!route) {
-      setStatus('No active route to cancel.');
+      setStatus('No active route starts at the selected signal.');
       return;
     }
     commitLayout(cancelRoute(current, route));
     setStartSignal(null);
     setStatus(`Route ${route.id} canceled.`);
-  }, [commitLayout]);
+  }, [commitLayout, startSignal]);
 
   const resetAllInterlocking = useCallback(() => {
     commitLayout(resetInterlocking(layoutRef.current));

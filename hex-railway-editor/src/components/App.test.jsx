@@ -162,10 +162,97 @@ describe('railway editor', () => {
     expect(window.__appDebug.layout.tiles.map((tile) => tile.trackState)).toEqual(['reserved', 'free']);
     expect(window.__appDebug.layout.tiles[0].signals[0].aspect).toBe('green');
     expect(window.__appDebug.layout.tiles[1].signals[0].aspect).toBe('red');
+    // Cancellation requires the route's starting signal to be selected.
+    fireEvent.click(startButton);
+    expect(document.querySelector('[data-start-selected="true"]')).not.toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Cancel Route' }));
     expect(window.__appDebug.layout.activeRoutes).toHaveLength(0);
     expect(window.__appDebug.layout.tiles.map((tile) => tile.trackState)).toEqual(['free', 'free']);
     expect(window.__appDebug.layout.tiles[0].signals[0].aspect).toBe('red');
+  });
+
+  function buildSignalChain(count) {
+    const cells = [...Array(count)].map((_, q) => document.querySelector(`[data-hex="${q},0"]`));
+    for (const cell of cells) {
+      fireEvent(cell, new MouseEvent('pointerdown', { bubbles: true, button: 0 }));
+      fireEvent(cell, new MouseEvent('pointerup', { bubbles: true, button: 0 }));
+    }
+    fireEvent.click(screen.getByRole('button', { name: 'Main Signal' }));
+    for (const cell of cells) {
+      fireEvent(cell, new MouseEvent('pointerdown', { bubbles: true, button: 0 }));
+      fireEvent(cell, new MouseEvent('pointerup', { bubbles: true, button: 0 }));
+    }
+    for (let q = 0; q < count - 1; q += 1) {
+      fireEvent.click(document.querySelector(`[data-signal-hitbox][data-q="${q}"][data-r="0"][data-direction="0"]`));
+      fireEvent.click(document.querySelector(`[data-signal-hitbox][data-q="${q + 1}"][data-r="0"][data-direction="0"]`));
+    }
+    return window.__appDebug.layout;
+  }
+
+  const selectSignal = (q) => fireEvent.click(document.querySelector(`[data-signal-hitbox][data-q="${q}"][data-r="0"][data-direction="0"]`));
+  const cancelRouteButton = () => screen.getByRole('button', { name: 'Cancel Route' });
+
+  it('Test A: does not cancel any route when no signal is selected', () => {
+    render(<App />);
+    buildSignalChain(4);
+    expect(window.__appDebug.layout.activeRoutes).toHaveLength(3);
+    expect(window.__appDebug.startSignal).toBeNull();
+    fireEvent.click(cancelRouteButton());
+    expect(window.__appDebug.layout.activeRoutes.map((route) => route.id)).toEqual(['route-1', 'route-2', 'route-3']);
+    expect(window.__appDebug.layout.tiles.map((tile) => tile.trackState)).toEqual(['reserved', 'reserved', 'reserved', 'free']);
+  });
+
+  it('Test B: cancels only the route that starts at the selected signal', () => {
+    render(<App />);
+    buildSignalChain(4);
+    selectSignal(1);
+    expect(document.querySelector('[data-start-selected="true"]')).not.toBeNull();
+    fireEvent.click(cancelRouteButton());
+    expect(window.__appDebug.layout.activeRoutes.map((route) => route.id)).toEqual(['route-1', 'route-3']);
+    expect(window.__appDebug.layout.tiles.map((tile) => tile.trackState)).toEqual(['reserved', 'free', 'reserved', 'free']);
+  });
+
+  it('Test C: cancels the first route when its start signal is selected', () => {
+    render(<App />);
+    buildSignalChain(4);
+    selectSignal(0);
+    fireEvent.click(cancelRouteButton());
+    expect(window.__appDebug.layout.activeRoutes.map((route) => route.id)).toEqual(['route-2', 'route-3']);
+    expect(window.__appDebug.layout.tiles.map((tile) => tile.trackState)).toEqual(['free', 'reserved', 'reserved', 'free']);
+  });
+
+  it('Test D: does not cancel a route when the selected signal is not a route start', () => {
+    render(<App />);
+    buildSignalChain(4);
+    // (3,0) is only the destination of C->D, never a starting signal.
+    selectSignal(3);
+    expect(document.querySelector('[data-start-selected="true"]')).not.toBeNull();
+    fireEvent.click(cancelRouteButton());
+    expect(window.__appDebug.layout.activeRoutes.map((route) => route.id)).toEqual(['route-1', 'route-2', 'route-3']);
+    expect(window.__appDebug.layout.tiles.map((tile) => tile.trackState)).toEqual(['reserved', 'reserved', 'reserved', 'free']);
+  });
+
+  it('Test E: releases only the cancelled route reservation and keeps the neighbour', () => {
+    render(<App />);
+    buildSignalChain(3);
+    expect(window.__appDebug.layout.tiles.map((tile) => tile.trackState)).toEqual(['reserved', 'reserved', 'free']);
+    selectSignal(0);
+    fireEvent.click(cancelRouteButton());
+    expect(window.__appDebug.layout.activeRoutes.map((route) => route.id)).toEqual(['route-2']);
+    expect(window.__appDebug.layout.tiles.map((tile) => tile.trackState)).toEqual(['free', 'reserved', 'free']);
+    expect(window.__appDebug.layout.tiles[0].signals[0].aspect).toBe('red');
+    expect(window.__appDebug.layout.tiles[1].signals[0].aspect).toBe('green');
+  });
+
+  it('Test F: repeated cancels with no selection never cancel a route', () => {
+    render(<App />);
+    buildSignalChain(4);
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      expect(window.__appDebug.startSignal).toBeNull();
+      fireEvent.click(cancelRouteButton());
+    }
+    expect(window.__appDebug.layout.activeRoutes.map((route) => route.id)).toEqual(['route-1', 'route-2', 'route-3']);
+    expect(window.__appDebug.layout.tiles.map((tile) => tile.trackState)).toEqual(['reserved', 'reserved', 'reserved', 'free']);
   });
 
   it('resets all interlocking routes and signal aspects', () => {

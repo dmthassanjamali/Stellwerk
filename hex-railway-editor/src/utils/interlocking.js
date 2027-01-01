@@ -322,6 +322,17 @@ export function lockRoute(layout, route) {
   return { ...layout, tiles: nextTiles, activeRoutes: [...activeRoutes, lockedRoute] };
 }
 
+export function findRouteByStartSignal(activeRoutes, signal) {
+  if (!signal) return null;
+  return (activeRoutes || []).find((route) => {
+    const start = route.startHex;
+    return Boolean(start)
+      && start.q === signal.q
+      && start.r === signal.r
+      && route.startDir === signal.direction;
+  }) || null;
+}
+
 export function cancelRoute(layout, routeOrId) {
   const activeRoutes = layout.activeRoutes || [];
   const id = routeOrId && typeof routeOrId === 'object' ? routeOrId.id : routeOrId;

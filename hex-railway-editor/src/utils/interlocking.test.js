@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cancelRoute, findInterlockingRoute, lockRoute, resetInterlocking } from './interlocking.js';
+import { cancelRoute, findInterlockingRoute, findRouteByStartSignal, lockRoute, resetInterlocking } from './interlocking.js';
 
 function tile(q, r, tileId = 'straight', extra = {}) {
   return { q, r, tileId, rotation: 0, flipX: false, flipY: false, trackState: 'free', ...extra };
@@ -332,5 +332,31 @@ describe('interlocking routes', () => {
       .toEqual([...Array(count - 1).fill('reserved'), 'free'].map((trackState, index) => (
         index === Math.floor((count - 1) / 2) ? 'free' : trackState
       )));
+  });
+});
+
+describe('findRouteByStartSignal', () => {
+  const routes = [
+    { id: 'route-1', startHex: { q: 0, r: 0 }, startDir: 0, pathHexes: [{ q: 0, r: 0 }, { q: 1, r: 0 }] },
+    { id: 'route-2', startHex: { q: 1, r: 0 }, startDir: 0, pathHexes: [{ q: 1, r: 0 }, { q: 2, r: 0 }] },
+    { id: 'route-3', startHex: { q: 2, r: 0 }, startDir: 0, pathHexes: [{ q: 2, r: 0 }, { q: 3, r: 0 }] },
+  ];
+
+  it('matches the route that starts at the selected signal', () => {
+    expect(findRouteByStartSignal(routes, { q: 1, r: 0, direction: 0 }).id).toBe('route-2');
+    expect(findRouteByStartSignal(routes, { q: 0, r: 0, direction: 0 }).id).toBe('route-1');
+    expect(findRouteByStartSignal(routes, { q: 2, r: 0, direction: 0 }).id).toBe('route-3');
+  });
+
+  it('returns null when no signal is selected', () => {
+    expect(findRouteByStartSignal(routes, null)).toBeNull();
+    expect(findRouteByStartSignal(routes, undefined)).toBeNull();
+  });
+
+  it('returns null when the selected signal is not a route start', () => {
+    // (3,0) is only the destination of route-3, never a start.
+    expect(findRouteByStartSignal(routes, { q: 3, r: 0, direction: 0 })).toBeNull();
+    // A different direction on a start hex is not a match.
+    expect(findRouteByStartSignal(routes, { q: 0, r: 0, direction: 180 })).toBeNull();
   });
 });
