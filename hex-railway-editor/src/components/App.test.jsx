@@ -159,7 +159,7 @@ describe('railway editor', () => {
     expect(document.querySelector('[data-start-selected="true"]')).not.toBeNull();
     fireEvent.click(destinationButton);
     expect(window.__appDebug.layout.activeRoutes).toHaveLength(1);
-    expect(window.__appDebug.layout.tiles.map((tile) => tile.trackState)).toEqual(['reserved', 'reserved']);
+    expect(window.__appDebug.layout.tiles.map((tile) => tile.trackState)).toEqual(['reserved', 'free']);
     expect(window.__appDebug.layout.tiles[0].signals[0].aspect).toBe('green');
     expect(window.__appDebug.layout.tiles[1].signals[0].aspect).toBe('red');
     fireEvent.click(screen.getByRole('button', { name: 'Cancel Route' }));

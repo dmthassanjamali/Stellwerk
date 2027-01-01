@@ -281,7 +281,7 @@ export function lockRoute(layout, route) {
 
   const routeOccupancy = new Set();
   for (const active of activeRoutes) {
-    for (const hex of active.pathHexes || []) routeOccupancy.add(keyOf(hex));
+    for (const hex of active.reservedHexes || (active.pathHexes || []).slice(0, -1)) routeOccupancy.add(keyOf(hex));
   }
   if (pathHexes.some((hex) => routeOccupancy.has(keyOf(hex)))) {
     throw lockError('Track already reserved/occupied');
@@ -332,7 +332,7 @@ export function cancelRoute(layout, routeOrId) {
   const remainingRoutes = activeRoutes.filter((active) => active.id !== id);
   const remainingKeys = new Set();
   for (const active of remainingRoutes) {
-    for (const hex of active.pathHexes || []) remainingKeys.add(keyOf(hex));
+    for (const hex of active.reservedHexes || (active.pathHexes || []).slice(0, -1)) remainingKeys.add(keyOf(hex));
   }
   const canceledKeys = new Set();
   for (const hex of [...(route.pathHexes || []), ...(route.lockedSwitches || [])]) canceledKeys.add(keyOf(hex));
