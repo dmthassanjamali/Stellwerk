@@ -5,14 +5,4 @@
   <path d="M0 100H173.205" fill="none" stroke="#64748b" stroke-width="13"/>
   <path d="M0 92H173.205M0 108H173.205" fill="none" stroke="#f8fafc" stroke-width="4"/>
   <path d="M12 82V118M32 82V118M52 82V118M72 82V118M92 82V118M112 82V118M132 82V118M152 82V118" stroke="#64748b" stroke-width="3" opacity=".65"/>
-  <path d="M30 100V58" fill="none" stroke="#cbd5e1" stroke-width="4" stroke-linecap="round"/>
-  <rect x="18" y="40" width="30" height="16" rx="4" fill="#1e293b" stroke="#94a3b8" stroke-width="1"/>
-  <path d="M48 42L56 48L48 54Z" fill="#94a3b8"/>
-  <circle cx="26" cy="48" r="4" fill="#ef4444"/>
-  <circle cx="40" cy="48" r="4" fill="#22c55e"/>
-  <path d="M143 100V142" fill="none" stroke="#cbd5e1" stroke-width="4" stroke-linecap="round"/>
-  <rect x="125" y="144" width="30" height="16" rx="4" fill="#1e293b" stroke="#94a3b8" stroke-width="1"/>
-  <path d="M125 146L117 152L125 158Z" fill="#94a3b8"/>
-  <circle cx="133" cy="152" r="4" fill="#ef4444"/>
-  <circle cx="147" cy="152" r="4" fill="#22c55e"/>
 </svg>

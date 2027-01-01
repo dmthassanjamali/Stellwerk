@@ -1,6 +1,7 @@
 import { trackPalette } from '../config/trackPalette.js';
 import { pointyVertices } from '../utils/hexMath.js';
 import TrackImage from './TrackImage.jsx';
+import SignalGraphic from './SignalGraphic.jsx';
 
 const outline = pointyVertices(82).map((point) => `${point.x},${point.y}`).join(' ');
 
@@ -24,6 +25,11 @@ export default function TrackPalette({ selectedId, onSelect }) {
             <svg viewBox="-95 -105 190 210" className="h-20 w-20 shrink-0" aria-hidden="true">
               <polygon points={outline} fill={selectedId === piece.id ? '#ccfbf1' : '#ffffff'} stroke={selectedId === piece.id ? '#0f766e' : '#cbd5e1'} strokeWidth="3" />
               <TrackImage piece={piece} size={82} />
+              {(piece.baseSignals || []).map((base) => (
+                <g key={base.direction} transform={`scale(${82 / 46})`}>
+                  <SignalGraphic ghost signal={{ direction: base.direction, aspect: 'red' }} cx={0} cy={0} />
+                </g>
+              ))}
             </svg>
             <span>
               <span className="block text-sm font-bold text-slate-800">{piece.name}</span>
