@@ -12,7 +12,6 @@ export default function HexCanvas({
   layout,
   pieces,
   trackSvgs = {},
-  signalDirection = 0,
   startSignal = null,
   onSignalClick,
   selectedPiece,
@@ -173,7 +172,7 @@ export default function HexCanvas({
             onPointerEnter={() => onHover({ q: cell.q, r: cell.r })}
             onContextMenu={(event) => {
               event.preventDefault();
-              onApply(cell.q, cell.r, mode === 'signal' ? 'signal-erase' : 'eraser');
+              onApply(cell.q, cell.r, 'eraser');
             }}
           />
         );
@@ -220,16 +219,6 @@ export default function HexCanvas({
           />
         ));
       })}
-      {mode === 'signal' && hoverCenter && layout.tiles.some((tile) => tile.q === hover.q && tile.r === hover.r) && (
-        <g opacity="0.45">
-          <SignalGraphic
-            ghost
-            signal={{ direction: signalDirection, aspect: 'red', q: hover.q, r: hover.r }}
-            cx={hoverCenter.x}
-            cy={hoverCenter.y}
-          />
-        </g>
-      )}
       {showCoordinates && hexes.map((cell) => (
         <text key={`label-${cell.q},${cell.r}`} x={cell.center.x} y={cell.center.y + 4} textAnchor="middle" fontSize="10" fill={darkMode ? '#94a3b8' : '#64748b'} pointerEvents="none">({cell.q}, {cell.r})</text>
       ))}

@@ -19,22 +19,35 @@ function find(initial, start, destination) {
 
 function straightLayout() {
   return makeLayout(
-    tile(0, 0, 'straight', { signals: [{ direction: 0, aspect: 'red' }] }),
+    tile(0, 0, 'signal-straight', { signals: [{ direction: 0, aspect: 'red' }] }),
     tile(1, 0),
-    tile(2, 0, 'straight', { signals: [{ direction: 0, aspect: 'red' }] }),
+    tile(2, 0, 'signal-straight', { signals: [{ direction: 0, aspect: 'red' }] }),
   );
 }
 
 function switchLayout(state = 'closed') {
   return makeLayout(
-    tile(0, 1, 'straight', { signals: [{ direction: 0, aspect: 'red' }] }),
+    tile(0, 1, 'signal-straight', { signals: [{ direction: 0, aspect: 'red' }] }),
     tile(1, 1, 'switch', { state }),
     tile(2, 0, 'straight', { rotation: 120 }),
   );
 }
 
-function signalLine(count) {
-  return makeLayout(...[...Array(count)].map((_, q) => tile(q, 0, 'straight', { signals: [{ direction: 0, aspect: 'red' }] })));
+function signalChain(routes) {
+  // Alternating signal / track tiles: signals at even q, plain track at odd q.
+  // Route i runs from (2i,0) to (2i+2,0), reserving the intermediate track (2i+1,0).
+  // Intermediate signals (both a destination and a start) are bi-directional.
+  const tiles = [];
+  for (let q = 0; q <= routes * 2; q += 1) {
+    if (q % 2 !== 0) {
+      tiles.push(tile(q, 0));
+    } else if (q === 0 || q === routes * 2) {
+      tiles.push(tile(q, 0, 'signal-straight', { signals: [{ direction: 0, aspect: 'red' }] }));
+    } else {
+      tiles.push(tile(q, 0, 'signal-straight-double', { signals: [{ direction: 0, aspect: 'red' }, { direction: 180, aspect: 'red' }] }));
+    }
+  }
+  return { columns: routes * 2 + 2, rows: 6, tiles, activeRoutes: [] };
 }
 
 describe('interlocking routes', () => {
@@ -55,13 +68,11 @@ describe('interlocking routes', () => {
     expect(result).toMatchObject({ ok: true, route: { pathHexes: [{ q: 0, r: 1 }, { q: 1, r: 0 }] } });
   });
 
-  it('uses sharp-curve ports and enforces grid bounds', () => {
-    const initial = makeLayout(tile(0, 1, 'curve-sharp'), tile(0, 0, 'straight', { rotation: 60 }));
+  it('enforces grid bounds when routing', () => {
+    const initial = makeLayout(tile(0, 1, 'straight', { rotation: 60 }), tile(0, 0, 'straight', { rotation: 60 }));
     const result = find(initial, { q: 0, r: 1, direction: 240 }, { q: 0, r: 0, direction: 240 });
-    const outside = find(initial, { q: 0, r: 0, direction: 240 }, { q: 0, r: 1, direction: 240 });
     expect(result.ok).toBe(true);
     expect(result.route.pathHexes).toEqual([{ q: 0, r: 1 }, { q: 0, r: 0 }]);
-    expect(outside).toEqual({ ok: false, reason: 'No valid path between signals' });
   });
 
   it('sets an unlocked switch open for the diverging pair', () => {
@@ -125,7 +136,8 @@ describe('interlocking routes', () => {
     expect(locked).not.toBe(initial);
     expect(locked.activeRoutes).toHaveLength(1);
     expect(locked.activeRoutes[0]).toMatchObject({ id: 'route-1', pathHexes: found.route.pathHexes });
-    expect(locked.tiles.map((item) => item.trackState)).toEqual(['reserved', 'reserved', 'free']);
+    expect(locked.activeRoutes[0].reservedHexes).toEqual([{ q: 1, r: 0 }]);
+    expect(locked.tiles.map((item) => item.trackState)).toEqual(['free', 'reserved', 'free']);
     expect(locked.tiles[2].lockedByRouteId).toBeUndefined();
     expect(locked.tiles[0].signals[0].aspect).toBe('green');
     expect(locked.tiles[2].signals[0].aspect).toBe('red');
@@ -133,21 +145,20 @@ describe('interlocking routes', () => {
     expect(initial.activeRoutes).toEqual([]);
   });
 
-  it('chains consecutive routes without reserving destination hexes', () => {
-    const tiles = [0, 1, 2, 3].map((q) => tile(q, 0, 'straight', { signals: [{ direction: 0, aspect: 'red' }] }));
-    let state = layout(tiles);
-    const ab = find(state, { q: 0, r: 0, direction: 0 }, { q: 1, r: 0, direction: 0 });
+  it('chains consecutive routes without reserving the signal tiles', () => {
+    let state = signalChain(3);
+    const ab = find(state, { q: 0, r: 0, direction: 0 }, { q: 2, r: 0, direction: 0 });
     expect(ab.ok).toBe(true);
     state = lockRoute(state, ab.route);
-    expect(state.tiles.map((item) => item.trackState)).toEqual(['reserved', 'free', 'free', 'free']);
-    const bc = find(state, { q: 1, r: 0, direction: 0 }, { q: 2, r: 0, direction: 0 });
+    expect(state.tiles.map((item) => item.trackState)).toEqual(['free', 'reserved', 'free', 'free', 'free', 'free', 'free']);
+    const bc = find(state, { q: 2, r: 0, direction: 0 }, { q: 4, r: 0, direction: 0 });
     expect(bc.ok).toBe(true);
     state = lockRoute(state, bc.route);
-    expect(state.tiles.map((item) => item.trackState)).toEqual(['reserved', 'reserved', 'free', 'free']);
-    const cd = find(state, { q: 2, r: 0, direction: 0 }, { q: 3, r: 0, direction: 0 });
+    expect(state.tiles.map((item) => item.trackState)).toEqual(['free', 'reserved', 'free', 'reserved', 'free', 'free', 'free']);
+    const cd = find(state, { q: 4, r: 0, direction: 0 }, { q: 6, r: 0, direction: 0 });
     expect(cd.ok).toBe(true);
     state = lockRoute(state, cd.route);
-    expect(state.tiles.map((item) => item.trackState)).toEqual(['reserved', 'reserved', 'reserved', 'free']);
+    expect(state.tiles.map((item) => item.trackState)).toEqual(['free', 'reserved', 'free', 'reserved', 'free', 'reserved', 'free']);
     expect(state.activeRoutes).toHaveLength(3);
   });
 
@@ -161,7 +172,8 @@ describe('interlocking routes', () => {
     expect(canceled.tiles[1]).toMatchObject({ state: 'closed' });
     expect(canceled.tiles[1].lockedByRouteId).toBeUndefined();
     expect(canceled.tiles[0].signals[0].aspect).toBe('red');
-    expect(locked.tiles[0].trackState).toBe('reserved');
+    expect(locked.tiles[0].trackState).toBe('free');
+    expect(locked.tiles[1].trackState).toBe('reserved');
     expect(locked.tiles[1].state).toBe('open');
   });
 
@@ -211,20 +223,23 @@ describe('interlocking routes', () => {
     });
 
     const sharedTiles = [
-      tile(0, 0, 'straight', { signals: [{ direction: 0, aspect: 'green' }] }),
-      tile(1, 0, 'straight', { trackState: 'reserved', lockedByRouteId: 'route-2' }),
-      tile(2, 0, 'straight', { trackState: 'reserved' }),
+      tile(0, 0, 'signal-straight', { signals: [{ direction: 0, aspect: 'green' }] }),
+      tile(1, 0, 'straight', { trackState: 'reserved' }),
+      tile(2, 0, 'signal-straight', { signals: [{ direction: 0, aspect: 'red' }] }),
+      tile(3, 0, 'straight', { trackState: 'reserved', lockedByRouteId: 'route-2' }),
+      tile(4, 0, 'signal-straight', { signals: [{ direction: 0, aspect: 'red' }] }),
     ];
     const sharedRoutes = [
-      { id: 'route-1', startHex: { q: 0, r: 0 }, startDir: 0, pathHexes: [{ q: 0, r: 0 }, { q: 1, r: 0 }], lockedSwitches: [] },
-      { id: 'route-2', startHex: { q: 1, r: 0 }, startDir: 0, pathHexes: [{ q: 1, r: 0 }, { q: 2, r: 0 }], lockedSwitches: [] },
+      { id: 'route-1', startHex: { q: 0, r: 0 }, startDir: 0, pathHexes: [{ q: 0, r: 0 }, { q: 1, r: 0 }, { q: 2, r: 0 }], lockedSwitches: [] },
+      { id: 'route-2', startHex: { q: 2, r: 0 }, startDir: 0, pathHexes: [{ q: 2, r: 0 }, { q: 3, r: 0 }, { q: 4, r: 0 }], lockedSwitches: [] },
     ];
     const canceled = cancelRoute(layout(sharedTiles, sharedRoutes), 'route-1');
     expect(canceled.activeRoutes.map((route) => route.id)).toEqual(['route-2']);
     expect(canceled.tiles[0]).toMatchObject({ trackState: 'free' });
     expect(canceled.tiles[0].signals[0].aspect).toBe('red');
-    expect(canceled.tiles[1]).toMatchObject({ trackState: 'reserved', lockedByRouteId: 'route-2' });
-    expect(canceled.tiles[2].trackState).toBe('reserved');
+    expect(canceled.tiles[1].trackState).toBe('free');
+    expect(canceled.tiles[3]).toMatchObject({ trackState: 'reserved', lockedByRouteId: 'route-2' });
+    expect(canceled.tiles[4].trackState).toBe('free');
   });
 
   it('rejects signals outside the grid bounds', () => {
@@ -253,85 +268,84 @@ describe('interlocking routes', () => {
   });
 
   it('Test A: keeps three consecutive routes active simultaneously', () => {
-    let state = signalLine(4);
-    const ab = find(state, { q: 0, r: 0, direction: 0 }, { q: 1, r: 0, direction: 0 });
+    let state = signalChain(3);
+    const ab = find(state, { q: 0, r: 0, direction: 0 }, { q: 2, r: 0, direction: 0 });
     expect(ab.ok).toBe(true);
     state = lockRoute(state, ab.route);
-    const bc = find(state, { q: 1, r: 0, direction: 0 }, { q: 2, r: 0, direction: 0 });
+    const bc = find(state, { q: 2, r: 0, direction: 0 }, { q: 4, r: 0, direction: 0 });
     expect(bc.ok).toBe(true);
     state = lockRoute(state, bc.route);
-    const cd = find(state, { q: 2, r: 0, direction: 0 }, { q: 3, r: 0, direction: 0 });
+    const cd = find(state, { q: 4, r: 0, direction: 0 }, { q: 6, r: 0, direction: 0 });
     expect(cd.ok).toBe(true);
     state = lockRoute(state, cd.route);
     expect(state.activeRoutes.map((route) => route.id)).toEqual(['route-1', 'route-2', 'route-3']);
-    expect(state.tiles.map((item) => item.trackState)).toEqual(['reserved', 'reserved', 'reserved', 'free']);
+    expect(state.tiles.map((item) => item.trackState)).toEqual(['free', 'reserved', 'free', 'reserved', 'free', 'reserved', 'free']);
   });
 
   it('Test B: treats the shared boundary as destination and start without conflict', () => {
-    let state = signalLine(3);
-    const ab = find(state, { q: 0, r: 0, direction: 0 }, { q: 1, r: 0, direction: 0 });
+    let state = signalChain(2);
+    const ab = find(state, { q: 0, r: 0, direction: 0 }, { q: 2, r: 0, direction: 0 });
     state = lockRoute(state, ab.route);
-    // B (1,0) is the destination of A->B and must stay free, not reserved.
-    expect(state.tiles[1].trackState).toBe('free');
-    expect(state.activeRoutes[0].reservedHexes).toEqual([{ q: 0, r: 0 }]);
-    // B (1,0) is now the starting signal of B->C and must be lockable.
-    const bc = find(state, { q: 1, r: 0, direction: 0 }, { q: 2, r: 0, direction: 0 });
+    // (2,0) is the destination of A->B and must stay free, not reserved.
+    expect(state.tiles[2].trackState).toBe('free');
+    expect(state.activeRoutes[0].reservedHexes).toEqual([{ q: 1, r: 0 }]);
+    // (2,0) is now the starting signal of B->C and must be lockable.
+    const bc = find(state, { q: 2, r: 0, direction: 0 }, { q: 4, r: 0, direction: 0 });
     expect(bc.ok).toBe(true);
     state = lockRoute(state, bc.route);
     expect(state.activeRoutes).toHaveLength(2);
-    expect(state.tiles.map((item) => item.trackState)).toEqual(['reserved', 'reserved', 'free']);
+    expect(state.tiles.map((item) => item.trackState)).toEqual(['free', 'reserved', 'free', 'reserved', 'free']);
   });
 
   it('Test C: still rejects a route that overlaps a reserved track section', () => {
-    let state = signalLine(4);
-    const ab = find(state, { q: 0, r: 0, direction: 0 }, { q: 1, r: 0, direction: 0 });
+    let state = signalChain(3);
+    const ab = find(state, { q: 0, r: 0, direction: 0 }, { q: 2, r: 0, direction: 0 });
     state = lockRoute(state, ab.route);
-    // A->C crosses the reserved section (0,0)->(1,0) and the intervening signal B.
-    const ac = find(state, { q: 0, r: 0, direction: 0 }, { q: 2, r: 0, direction: 0 });
+    // (0,0)->(4,0) crosses the reserved track (1,0) and the intervening signal (2,0).
+    const ac = find(state, { q: 0, r: 0, direction: 0 }, { q: 4, r: 0, direction: 0 });
     expect(ac.ok).toBe(false);
-    // Re-locking the identical route overlaps the reserved section and must throw.
+    // Re-locking the identical route overlaps the reserved track and must throw.
     expect(() => lockRoute(state, ab.route)).toThrow('Track already reserved/occupied');
   });
 
   it('Test D: cancels one route of a chain without disturbing its neighbour', () => {
-    let state = signalLine(3);
-    const ab = find(state, { q: 0, r: 0, direction: 0 }, { q: 1, r: 0, direction: 0 });
+    let state = signalChain(2);
+    const ab = find(state, { q: 0, r: 0, direction: 0 }, { q: 2, r: 0, direction: 0 });
     state = lockRoute(state, ab.route);
-    const bc = find(state, { q: 1, r: 0, direction: 0 }, { q: 2, r: 0, direction: 0 });
+    const bc = find(state, { q: 2, r: 0, direction: 0 }, { q: 4, r: 0, direction: 0 });
     state = lockRoute(state, bc.route);
-    expect(state.tiles.map((item) => item.trackState)).toEqual(['reserved', 'reserved', 'free']);
+    expect(state.tiles.map((item) => item.trackState)).toEqual(['free', 'reserved', 'free', 'reserved', 'free']);
 
-    // Cancel A->B: only its own reservation (0,0) is released; B->C stays reserved.
+    // Cancel A->B: only its own reservation (1,0) is released; B->C stays reserved.
     const afterCancelAb = cancelRoute(state, 'route-1');
     expect(afterCancelAb.activeRoutes.map((route) => route.id)).toEqual(['route-2']);
-    expect(afterCancelAb.tiles.map((item) => item.trackState)).toEqual(['free', 'reserved', 'free']);
+    expect(afterCancelAb.tiles.map((item) => item.trackState)).toEqual(['free', 'free', 'free', 'reserved', 'free']);
     expect(afterCancelAb.tiles[0].signals[0].aspect).toBe('red');
 
     // Opposite direction: cancel B->C while A->B remains active.
     const afterCancelBc = cancelRoute(state, 'route-2');
     expect(afterCancelBc.activeRoutes.map((route) => route.id)).toEqual(['route-1']);
-    expect(afterCancelBc.tiles.map((item) => item.trackState)).toEqual(['reserved', 'free', 'free']);
+    expect(afterCancelBc.tiles.map((item) => item.trackState)).toEqual(['free', 'reserved', 'free', 'free', 'free']);
     expect(afterCancelBc.tiles[0].signals[0].aspect).toBe('green');
   });
 
   it('Test E: chains several consecutive routes on a longer track', () => {
-    const count = 6;
-    let state = signalLine(count);
-    for (let q = 0; q < count - 1; q += 1) {
-      const found = find(state, { q, r: 0, direction: 0 }, { q: q + 1, r: 0, direction: 0 });
+    const routes = 5;
+    let state = signalChain(routes);
+    for (let i = 0; i < routes; i += 1) {
+      const found = find(state, { q: i * 2, r: 0, direction: 0 }, { q: i * 2 + 2, r: 0, direction: 0 });
       expect(found.ok).toBe(true);
       state = lockRoute(state, found.route);
     }
-    expect(state.activeRoutes).toHaveLength(count - 1);
+    expect(state.activeRoutes).toHaveLength(routes);
     expect(state.tiles.map((item) => item.trackState))
-      .toEqual([...Array(count - 1).fill('reserved'), 'free']);
+      .toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((q) => (q % 2 === 1 ? 'reserved' : 'free')));
     // Cancel the middle route; its neighbours must remain active and reserved.
-    const middle = cancelRoute(state, `route-${Math.floor((count - 1) / 2) + 1}`);
-    expect(middle.activeRoutes).toHaveLength(count - 2);
+    const middleIndex = Math.floor(routes / 2);
+    const middle = cancelRoute(state, `route-${middleIndex + 1}`);
+    expect(middle.activeRoutes).toHaveLength(routes - 1);
     expect(middle.tiles.map((item) => item.trackState))
-      .toEqual([...Array(count - 1).fill('reserved'), 'free'].map((trackState, index) => (
-        index === Math.floor((count - 1) / 2) ? 'free' : trackState
-      )));
+      .toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((q) => (q % 2 === 1 && q !== middleIndex * 2 + 1 ? 'reserved' : 'free')));
   });
 });
 

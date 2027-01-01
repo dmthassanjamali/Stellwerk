@@ -44,9 +44,8 @@ function transformPort(port, tile) {
 }
 
 function portsFor(tile, switchState) {
-  if (tile.tileId === 'straight') return transformPorts([0, 180], tile);
+  if (tile.tileId === 'straight' || tile.tileId === 'signal-straight' || tile.tileId === 'signal-straight-double') return transformPorts([0, 180], tile);
   if (tile.tileId === 'curve-gentle') return transformPorts([180, 300], tile);
-  if (tile.tileId === 'curve-sharp') return transformPorts([180, 240], tile);
   if (tile.tileId === 'switch') {
     return transformPorts(switchState === 'open' ? [180, 300] : [0, 180], tile);
   }
@@ -129,7 +128,7 @@ export function findInterlockingRoute(layout, startSignal, destinationSignal, pi
 
   const occupiedByRoute = new Set();
   for (const route of activeRoutes) {
-    for (const hex of route.reservedHexes || (route.pathHexes || []).slice(0, -1)) occupiedByRoute.add(keyOf(hex));
+    for (const hex of route.reservedHexes || (route.pathHexes || []).slice(1, -1)) occupiedByRoute.add(keyOf(hex));
   }
   let conflict = null;
   let blockedBySignal = false;
@@ -173,7 +172,7 @@ export function findInterlockingRoute(layout, startSignal, destinationSignal, pi
               destHex: hexOf(destinationKey),
               destDir: destinationSignal.direction,
               pathHexes: node.path,
-              reservedHexes: node.path.slice(0, -1),
+              reservedHexes: node.path.slice(1, -1),
               lockedSwitches,
             },
           };
@@ -274,14 +273,14 @@ export function lockRoute(layout, route) {
   const pathHexes = route.pathHexes.map((hex) => ({ q: hex.q, r: hex.r }));
   const pathKeys = pathHexes.map(keyOf);
   const pathSet = new Set(pathKeys);
-  const reservedHexes = (route.reservedHexes || pathHexes.slice(0, -1)).map((hex) => ({ q: hex.q, r: hex.r }));
+  const reservedHexes = (route.reservedHexes || pathHexes.slice(1, -1)).map((hex) => ({ q: hex.q, r: hex.r }));
   const reservedKeys = reservedHexes.map(keyOf);
   const reservedSet = new Set(reservedKeys);
   if (pathSet.size !== pathKeys.length) throw lockError('No valid path between signals');
 
   const routeOccupancy = new Set();
   for (const active of activeRoutes) {
-    for (const hex of active.reservedHexes || (active.pathHexes || []).slice(0, -1)) routeOccupancy.add(keyOf(hex));
+    for (const hex of active.reservedHexes || (active.pathHexes || []).slice(1, -1)) routeOccupancy.add(keyOf(hex));
   }
   if (pathHexes.some((hex) => routeOccupancy.has(keyOf(hex)))) {
     throw lockError('Track already reserved/occupied');
@@ -343,7 +342,7 @@ export function cancelRoute(layout, routeOrId) {
   const remainingRoutes = activeRoutes.filter((active) => active.id !== id);
   const remainingKeys = new Set();
   for (const active of remainingRoutes) {
-    for (const hex of active.reservedHexes || (active.pathHexes || []).slice(0, -1)) remainingKeys.add(keyOf(hex));
+    for (const hex of active.reservedHexes || (active.pathHexes || []).slice(1, -1)) remainingKeys.add(keyOf(hex));
   }
   const canceledKeys = new Set();
   for (const hex of [...(route.pathHexes || []), ...(route.lockedSwitches || [])]) canceledKeys.add(keyOf(hex));

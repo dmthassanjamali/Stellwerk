@@ -18,7 +18,7 @@ export default function Toolbar(props) {
   useEffect(() => setGridRows(rows), [rows]);
 
   const modes = [
-    ['place', 'Place'], ['rotate', 'Rotate'], ['toggle', 'Toggle Switch'], ['mirror', 'Mirror'], ['trackState', 'Track State'], ['signal', 'Main Signal'], ['eraser', 'Eraser'], ['pan', 'Pan'],
+    ['place', 'Place'], ['rotate', 'Rotate'], ['toggle', 'Toggle Switch'], ['mirror', 'Mirror'], ['trackState', 'Track State'], ['eraser', 'Eraser'], ['pan', 'Pan'],
   ];
 
   return (

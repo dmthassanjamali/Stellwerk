@@ -9,11 +9,22 @@ const DEFAULT_HEIGHT = DEFAULT_SIZE * 2;
 
 export function layoutToJson(layout) {
   return JSON.stringify({
-    version: 1,
+    version: 2,
     columns: layout.columns,
     rows: layout.rows,
     tiles: layout.tiles.map((tile) => permanentTile(tile)),
   }, null, 2);
+}
+
+function migrateTile(tile) {
+  const directions = (Array.isArray(tile.signals) ? tile.signals : [])
+    .map((signal) => signal && signal.direction)
+    .filter((direction) => typeof direction === 'number');
+  if (!directions.length) return tile;
+  if (tile.tileId === 'signal-straight' || tile.tileId === 'signal-straight-double') return tile;
+  if (tile.tileId !== 'straight') return tile;
+  const tileId = directions.length === 1 ? 'signal-straight' : 'signal-straight-double';
+  return { ...tile, tileId, rotation: directions[0] };
 }
 
 export function parseLayoutJson(text) {
@@ -42,7 +53,7 @@ export function parseLayoutJson(text) {
     if (!Number.isFinite(tile.rotation)) {
       throw new Error('Every tile needs a numeric rotation.');
     }
-    return normalizeImportedTile(tile);
+    return normalizeImportedTile(migrateTile(tile));
   });
   return { columns: value.columns, rows: value.rows, tiles };
 }

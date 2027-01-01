@@ -36,19 +36,18 @@ describe('HexCanvas track visuals', () => {
     expect(tile.querySelector('text')).toBeNull();
   });
 
-  it('renders signals and a Main Signal ghost preview', () => {
+  it('renders built-in signals on a signal track tile', () => {
     const { container } = render(
       <HexCanvas
-        layout={{ columns: 2, rows: 2, tiles: [{ q: 0, r: 0, tileId: 'straight', rotation: 0, signals: [{ direction: 0, aspect: 'red' }, { direction: 180, aspect: 'green' }] }] }}
+        layout={{ columns: 2, rows: 2, tiles: [{ q: 0, r: 0, tileId: 'signal-straight-double', rotation: 0, signals: [{ direction: 0, aspect: 'red' }, { direction: 180, aspect: 'green' }] }] }}
         pieces={[piece]}
         trackSvgs={trackSvgs}
         selectedPiece={piece}
         brushRotation={0}
         brushFlipX={false}
         brushFlipY={false}
-        signalDirection={60}
         startSignal={null}
-        mode="signal"
+        mode="place"
         showGrid
         showCoordinates={false}
         darkMode
@@ -60,10 +59,8 @@ describe('HexCanvas track visuals', () => {
         onSignalClick={vi.fn()}
       />,
     );
-    expect(container.querySelectorAll('[data-signal]').length).toBeGreaterThanOrEqual(3);
+    expect(container.querySelectorAll('[data-signal]').length).toBe(2);
     expect(container.querySelector('[data-signal-hitbox]')).not.toBeNull();
-    expect(container.querySelector('g[opacity="0.45"] [data-signal]')).not.toBeNull();
-    expect(container.querySelector('g[opacity="0.45"] [data-signal-mast]').getAttribute('d')).toBe('M -24 26 H 18');
     expect(container.querySelector('[data-tile] text')).toBeNull();
   });
 });

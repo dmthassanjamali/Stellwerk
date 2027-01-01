@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { placeTile, removeTile, rotateTile, toggleSwitchState, flipTile, cycleTrackState, addSignal, removeSignal } from './layout.js';
+import { placeTile, removeTile, rotateTile, toggleSwitchState, flipTile, cycleTrackState } from './layout.js';
 
 describe('track tile operations', () => {
   const straight = { q: 1, r: 2, tileId: 'straight', rotation: 0 };
@@ -51,19 +51,16 @@ describe('track tile operations', () => {
     expect(tiles[1]).toBe(other);
   });
 
-  it('adds up to two unique signals and removes them by direction', () => {
-    let tiles = [{ q: 1, r: 2, tileId: 'straight', rotation: 0 }];
-    tiles = addSignal(tiles, 1, 2, 0);
-    tiles = addSignal(tiles, 1, 2, 180);
-    expect(tiles[0].signals).toEqual([{ direction: 0, aspect: 'red' }, { direction: 180, aspect: 'red' }]);
-    tiles = addSignal(tiles, 1, 2, 0);
-    expect(tiles[0].signals).toHaveLength(2);
-    tiles = addSignal(tiles, 1, 2, 60);
-    expect(tiles[0].signals).toHaveLength(2);
-    tiles = removeSignal(tiles, 1, 2, 0);
-    expect(tiles[0].signals).toEqual([{ direction: 180, aspect: 'red' }]);
-    tiles = removeSignal(tiles, 1, 2);
-    expect(tiles[0]).not.toHaveProperty('signals');
+  it('derives built-in signals from the tile type and rotation', () => {
+    const single = placeTile([], { q: 1, r: 2, tileId: 'signal-straight', rotation: 0 })[0];
+    expect(single.signals).toEqual([{ direction: 0, aspect: 'red' }]);
+    const rotated = rotateTile([single], 1, 2, 60)[0];
+    expect(rotated.signals).toEqual([{ direction: 60, aspect: 'red' }]);
+    const double = placeTile([], { q: 1, r: 2, tileId: 'signal-straight-double', rotation: 0 })[0];
+    expect(double.signals).toEqual([{ direction: 0, aspect: 'red' }, { direction: 180, aspect: 'red' }]);
+    const flipped = flipTile([double], 1, 2, 'x')[0];
+    expect(flipped.signals).toEqual([{ direction: 180, aspect: 'red' }, { direction: 0, aspect: 'red' }]);
+    expect(placeTile([], { q: 1, r: 2, tileId: 'straight', rotation: 0 })[0]).not.toHaveProperty('signals');
   });
 
   it('rotates a tile in place and wraps to six directions', () => {

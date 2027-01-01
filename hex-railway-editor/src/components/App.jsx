@@ -5,7 +5,7 @@ import Toolbar from './Toolbar.jsx';
 import { trackPalette } from '../config/trackPalette.js';
 import { getLayoutBounds } from '../utils/exporters.js';
 import { createHistoryState, historyReducer } from '../utils/history.js';
-import { placeTile, removeTile, rotateTile, toggleSwitchState, isSwitchTile, flipTile, cycleTrackState, addSignal, removeSignal } from '../utils/layout.js';
+import { placeTile, removeTile, rotateTile, toggleSwitchState, isSwitchTile, flipTile, cycleTrackState } from '../utils/layout.js';
 import { buildLayoutSvg, downloadBlob, layoutToJson, parseLayoutJson, svgToPngBlob } from '../utils/exporters.js';
 import { findInterlockingRoute, lockRoute, cancelRoute, findRouteByStartSignal, resetInterlocking } from '../utils/interlocking.js';
 
@@ -22,7 +22,6 @@ export default function App() {
   const [brushFlipX, setBrushFlipX] = useState(false);
   const [brushFlipY, setBrushFlipY] = useState(false);
   const [selectedTile, setSelectedTile] = useState(null);
-  const [signalDirection, setSignalDirection] = useState(0);
   const [startSignal, setStartSignal] = useState(null);
   const [mode, setMode] = useState('place');
   const [showGrid, setShowGrid] = useState(true);
@@ -141,11 +140,7 @@ export default function App() {
         dispatch({ type: 'redo' });
       } else if (!event.ctrlKey && !event.metaKey && key === 'r') {
         event.preventDefault();
-        if (mode === 'signal') {
-          setSignalDirection((current) => (current + (event.shiftKey ? -60 : 60) + 360) % 360);
-        } else {
-          rotateBrush(event.shiftKey ? -60 : 60);
-        }
+        rotateBrush(event.shiftKey ? -60 : 60);
       } else if (!event.ctrlKey && !event.metaKey && key === 't') {
         event.preventDefault();
         setMode('toggle');
@@ -172,12 +167,11 @@ export default function App() {
       get brushRotation() { return brushRotation; },
       get brushFlipX() { return brushFlipX; },
       get brushFlipY() { return brushFlipY; },
-      get signalDirection() { return signalDirection; },
       get startSignal() { return startSignal; },
       get camera() { return camera; },
       get tileCount() { return layoutRef.current.tiles.length; },
     };
-  }, [layout, mode, selectedId, brushRotation, brushFlipX, brushFlipY, signalDirection, startSignal, camera]);
+  }, [layout, mode, selectedId, brushRotation, brushFlipX, brushFlipY, startSignal, camera]);
 
   const applyAt = useCallback((q, r, forcedMode) => {
     const current = layoutRef.current;
@@ -193,29 +187,6 @@ export default function App() {
     if (activeMode === 'place') {
       if (!selectedPiece) return;
       tiles = placeTile(tiles, { q, r, tileId: selectedPiece.id, rotation: brushRotation, flipX: brushFlipX, flipY: brushFlipY });
-    } else if (activeMode === 'signal') {
-      const tile = current.tiles.find((item) => item.q === q && item.r === r);
-      if (!tile) {
-        setStatus('Place a track tile first.');
-        return;
-      }
-      const signals = tile.signals || [];
-      if (signals.some((signal) => signal.direction === signalDirection)) {
-        setStatus('Signal already exists in this direction.');
-        return;
-      }
-      if (signals.length >= 2) {
-        setStatus('A tile can have only two signals.');
-        return;
-      }
-      tiles = addSignal(tiles, q, r, signalDirection, trackPalette);
-    } else if (activeMode === 'signal-erase') {
-      const tile = current.tiles.find((item) => item.q === q && item.r === r);
-      if (!tile || !(tile.signals || []).length) {
-        setStatus('No signal on this tile.');
-        return;
-      }
-      tiles = removeSignal(tiles, q, r, signalDirection, trackPalette);
     } else if (activeMode === 'rotate') {
       if (!current.tiles.some((tile) => tile.q === q && tile.r === r)) return;
       tiles = rotateTile(tiles, q, r, 60, trackPalette);
@@ -232,7 +203,7 @@ export default function App() {
       return;
     }
     commitLayout({ ...current, tiles });
-  }, [brushFlipX, brushFlipY, brushRotation, commitLayout, mode, selectedPiece, signalDirection]);
+  }, [brushFlipX, brushFlipY, brushRotation, commitLayout, mode, selectedPiece]);
 
   const resetView = useCallback(() => {
     const bounds = getLayoutBounds(layoutRef.current, HEX_SIZE, 30);
@@ -360,7 +331,7 @@ export default function App() {
             </div>
             <div className="h-[560px] min-h-[420px] w-full bg-slate-900">
               <HexCanvas
-                layout={layout} pieces={trackPalette} trackSvgs={svgCache} selectedPiece={selectedPiece} brushRotation={brushRotation} signalDirection={signalDirection}
+                layout={layout} pieces={trackPalette} trackSvgs={svgCache} selectedPiece={selectedPiece} brushRotation={brushRotation}
                 brushFlipX={brushFlipX} brushFlipY={brushFlipY} startSignal={startSignal} onSignalClick={handleSignalClick}
                 mode={mode} showGrid={showGrid} showCoordinates={showCoordinates} darkMode={darkMode}
                 camera={camera} hover={hover} onCameraChange={setCamera} onApply={applyAt} onHover={setHover}

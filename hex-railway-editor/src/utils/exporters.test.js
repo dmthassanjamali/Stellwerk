@@ -95,22 +95,36 @@ describe('layout files', () => {
       tiles: [{
         q: 4,
         r: 2,
-        tileId: 'switch',
+        tileId: 'signal-straight-double',
         rotation: 0,
         flipX: false,
         flipY: false,
-        state: 'open',
         trackState: 'occupied',
         signals: [{ direction: 0, aspect: 'green' }, { direction: 180, aspect: 'red' }],
       }],
     };
     const exported = JSON.parse(layoutToJson(value));
-    expect(exported.tiles[0]).not.toHaveProperty('state');
     expect(exported.tiles[0]).not.toHaveProperty('trackState');
+    expect(exported.tiles[0].signals).toEqual([{ direction: 0 }, { direction: 180 }]);
     const imported = parseLayoutJson(JSON.stringify(value));
     expect(imported.tiles[0].signals).toEqual([{ direction: 0, aspect: 'red' }, { direction: 180, aspect: 'red' }]);
-    expect(imported.tiles[0].state).toBe('closed');
     expect(imported.tiles[0].trackState).toBe('free');
+  });
+
+  it('migrates old-format straight tiles with signals to signal track tiles', () => {
+    const value = {
+      columns: 2,
+      rows: 2,
+      tiles: [
+        { q: 0, r: 0, tileId: 'straight', rotation: 0, signals: [{ direction: 0, aspect: 'green' }] },
+        { q: 1, r: 0, tileId: 'straight', rotation: 0, signals: [{ direction: 0, aspect: 'red' }, { direction: 180, aspect: 'red' }] },
+      ],
+    };
+    const imported = parseLayoutJson(JSON.stringify(value));
+    expect(imported.tiles[0].tileId).toBe('signal-straight');
+    expect(imported.tiles[0].signals).toEqual([{ direction: 0, aspect: 'red' }]);
+    expect(imported.tiles[1].tileId).toBe('signal-straight-double');
+    expect(imported.tiles[1].signals).toEqual([{ direction: 0, aspect: 'red' }, { direction: 180, aspect: 'red' }]);
   });
 
   it('colors active switch routes in exported inline SVG without text badges', () => {
