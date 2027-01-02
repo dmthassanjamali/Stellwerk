@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { inlineTrackSvg, trackTransform } from './trackVisuals.js';
 
 const straightSvg = '<svg viewBox="0 0 173.205 200"><path d="M0 100H173.205" stroke="#ffffff"/></svg>';
-const switchSvg = '<svg viewBox="0 0 173.205 200"><path d="M0 100H173.205" stroke="#ffffff"/><path d="M0 100C68 100 129.904 82 129.904 25" stroke="#ffffff"/></svg>';
+const switchSvg = '<svg viewBox="0 0 173.205 200"><path d="M0 100H173.205" stroke="#ffffff"/><path d="M0 100C53.6 100 103.1 71.4 129.904 25" stroke="#ffffff"/></svg>';
 
 function paths(svg) {
   return new DOMParser().parseFromString(svg, 'image/svg+xml');
