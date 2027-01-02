@@ -73,13 +73,6 @@ export function rotateTile(tiles, q, r, delta = 60, pieces) {
   });
 }
 
-export function toggleSwitchState(tiles, q, r, pieces) {
-  return tiles.map((item) => {
-    if (item.q !== q || item.r !== r || !isSwitchTile(item, pieces)) return item;
-    return normalizeTile({ ...item, state: item.state === 'open' ? 'closed' : 'open' }, pieces);
-  });
-}
-
 export function flipTile(tiles, q, r, axis, pieces) {
   if (!['x', 'y'].includes(axis)) return tiles;
   const key = axis === 'x' ? 'flipX' : 'flipY';

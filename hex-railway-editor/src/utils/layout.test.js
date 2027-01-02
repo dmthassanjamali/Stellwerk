@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { placeTile, removeTile, rotateTile, toggleSwitchState, flipTile } from './layout.js';
+import { placeTile, removeTile, rotateTile, flipTile } from './layout.js';
 
 describe('track tile operations', () => {
   const straight = { q: 1, r: 2, tileId: 'straight', rotation: 0 };
@@ -18,14 +18,6 @@ describe('track tile operations', () => {
     expect(switchTile.state).toBe('closed');
     expect(placeTile([], straight)[0]).toMatchObject({ flipX: false, flipY: false, trackState: 'free' });
     expect(placeTile([], straight)[0]).not.toHaveProperty('state');
-  });
-
-  it('flips only the requested switch between closed and open', () => {
-    const tiles = [{ q: 5, r: 4, tileId: 'switch', rotation: 0, state: 'closed' }, straight];
-    const open = toggleSwitchState(tiles, 5, 4);
-    expect(open[0].state).toBe('open');
-    expect(open[1]).toBe(straight);
-    expect(toggleSwitchState(open, 5, 4)[0].state).toBe('closed');
   });
 
   it('flips only the requested tile on the chosen axis', () => {

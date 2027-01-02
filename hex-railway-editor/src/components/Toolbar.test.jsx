@@ -45,7 +45,7 @@ describe('Toolbar', () => {
   describe('mode buttons', () => {
     it('renders all six mode buttons', () => {
       render(<Toolbar {...props} />);
-      const labels = ['Place', 'Rotate', 'Toggle Switch', 'Mirror', 'Eraser', 'Pan'];
+      const labels = ['Place', 'Rotate', 'Mirror', 'Eraser', 'Pan'];
       for (const label of labels) {
         expect(screen.getByRole('button', { name: new RegExp(`^${label}$`, 'i') })).toBeInTheDocument();
       }

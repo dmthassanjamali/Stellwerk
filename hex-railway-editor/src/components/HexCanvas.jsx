@@ -88,10 +88,6 @@ export default function HexCanvas({
     }
     if (event.button !== 0) return;
     event.preventDefault();
-    if (event.altKey && mode === 'place') {
-      onApply(q, r, 'toggle');
-      return;
-    }
     applyAt(q, r);
   };
 

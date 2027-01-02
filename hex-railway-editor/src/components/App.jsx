@@ -5,7 +5,7 @@ import Toolbar from './Toolbar.jsx';
 import { trackPalette } from '../config/trackPalette.js';
 import { getLayoutBounds } from '../utils/exporters.js';
 import { createHistoryState, historyReducer } from '../utils/history.js';
-import { placeTile, removeTile, rotateTile, toggleSwitchState, isSwitchTile, flipTile } from '../utils/layout.js';
+import { placeTile, removeTile, rotateTile, isSwitchTile, flipTile } from '../utils/layout.js';
 import { buildLayoutSvg, downloadBlob, layoutToJson, parseLayoutJson, svgToPngBlob } from '../utils/exporters.js';
 import { findInterlockingRoute, lockRoute, cancelRoute, findRouteByStartSignal, resetInterlocking } from '../utils/interlocking.js';
 
@@ -141,9 +141,6 @@ export default function App() {
       } else if (!event.ctrlKey && !event.metaKey && key === 'r') {
         event.preventDefault();
         rotateBrush(event.shiftKey ? -60 : 60);
-      } else if (!event.ctrlKey && !event.metaKey && key === 't') {
-        event.preventDefault();
-        setMode('toggle');
       } else if (!event.ctrlKey && !event.metaKey && key === 'h') {
         event.preventDefault();
         flipBrush('x');
@@ -170,6 +167,11 @@ export default function App() {
     };
   }, [layout, mode, selectedId, brushRotation, brushFlipX, brushFlipY, startSignal, camera]);
 
+  const handlePaletteSelect = useCallback((id) => {
+    setSelectedId(id);
+    if (mode === 'eraser') setMode('place');
+  }, [mode]);
+
   const applyAt = useCallback((q, r, forcedMode) => {
     const current = layoutRef.current;
     const activeMode = forcedMode || mode;
@@ -187,9 +189,6 @@ export default function App() {
     } else if (activeMode === 'rotate') {
       if (!current.tiles.some((tile) => tile.q === q && tile.r === r)) return;
       tiles = rotateTile(tiles, q, r, 60, trackPalette);
-    } else if (activeMode === 'toggle') {
-      if (!current.tiles.some((tile) => tile.q === q && tile.r === r && isSwitchTile(tile, trackPalette))) return;
-      tiles = toggleSwitchState(tiles, q, r, trackPalette);
     } else if (activeMode === 'eraser') {
       if (!current.tiles.some((tile) => tile.q === q && tile.r === r)) return;
       tiles = removeTile(tiles, q, r);
@@ -300,21 +299,23 @@ export default function App() {
         </div>
       </header>
       <div className="mx-auto max-w-[1500px] space-y-4 p-4 sm:p-5">
-        <Toolbar
-          mode={mode} setMode={setMode} brushRotation={brushRotation} onRotateBrush={rotateBrush}
-          flipX={flipXActive} flipY={flipYActive} onFlip={flipBrush}
-          onUndo={() => dispatch({ type: 'undo' })} onRedo={() => dispatch({ type: 'redo' })}
-          canUndo={history.past.length > 0} canRedo={history.future.length > 0}
-          showGrid={showGrid} setShowGrid={setShowGrid} showCoordinates={showCoordinates} setShowCoordinates={setShowCoordinates}
-          darkMode={darkMode} setDarkMode={setDarkMode} onResetView={resetView}
-          onCancelRoute={cancelActiveRoute} onResetInterlocking={resetAllInterlocking}
-          onExportJson={exportJson} onImportJson={importJson} onExportSvg={exportSvg} onExportPng={exportPng}
-          columns={layout.columns} rows={layout.rows} onApplyGrid={applyGrid}
-        />
+        <div className="sticky top-0 z-20 -mx-4 -mt-4 bg-slate-100/90 px-4 pt-4 backdrop-blur-sm sm:-mx-5 sm:-mt-5 sm:px-5 sm:pt-5">
+          <Toolbar
+            mode={mode} setMode={setMode} brushRotation={brushRotation} onRotateBrush={rotateBrush}
+            flipX={flipXActive} flipY={flipYActive} onFlip={flipBrush}
+            onUndo={() => dispatch({ type: 'undo' })} onRedo={() => dispatch({ type: 'redo' })}
+            canUndo={history.past.length > 0} canRedo={history.future.length > 0}
+            showGrid={showGrid} setShowGrid={setShowGrid} showCoordinates={showCoordinates} setShowCoordinates={setShowCoordinates}
+            darkMode={darkMode} setDarkMode={setDarkMode} onResetView={resetView}
+            onCancelRoute={cancelActiveRoute} onResetInterlocking={resetAllInterlocking}
+            onExportJson={exportJson} onImportJson={importJson} onExportSvg={exportSvg} onExportPng={exportPng}
+            columns={layout.columns} rows={layout.rows} onApplyGrid={applyGrid}
+          />
+        </div>
         <div role="status" data-testid="status" className="rounded-xl border border-teal-100 bg-teal-50 px-4 py-2 text-sm font-semibold text-teal-800">{displayStatus}</div>
         {loadError && <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-800">Preview loading warning: {loadError}. You can still edit; export will retry.</div>}
         <main className="flex flex-col gap-4 lg:flex-row">
-          <TrackPalette selectedId={selectedId} onSelect={setSelectedId} />
+          <TrackPalette selectedId={selectedId} onSelect={handlePaletteSelect} />
           <section className="min-w-0 flex-1 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-panel">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-4 py-3">
               <div className="flex items-center gap-3">
@@ -335,7 +336,6 @@ export default function App() {
               <span><strong className="text-slate-700">Left click / drag:</strong> place or use tool</span>
               <span><strong className="text-slate-700">Right click:</strong> erase</span>
               <span><strong className="text-slate-700">Middle mouse / Space + drag:</strong> pan</span>
-              <span><strong className="text-slate-700">T / Alt+click:</strong> toggle switch</span>
               <span><strong className="text-slate-700">H / V:</strong> flip brush or selected tile</span>
               <span><strong className="text-slate-700">Ctrl+Z / Ctrl+Y:</strong> undo / redo</span>
             </div>

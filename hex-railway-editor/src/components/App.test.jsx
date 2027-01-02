@@ -37,23 +37,16 @@ describe('railway editor', () => {
     expect(screen.getByTestId('tile-count')).toHaveTextContent('0');
   });
 
-  it('toggles a switch with the T tool and records undo and redo', () => {
+  it('switches from eraser to place mode when a palette piece is selected', () => {
     render(<App />);
-    fireEvent.click(screen.getByTestId('palette-switch'));
-    const cell = document.querySelector('[data-hex="0,0"]');
-    fireEvent(cell, new MouseEvent('pointerdown', { bubbles: true, button: 0 }));
-    fireEvent(cell, new MouseEvent('pointerup', { bubbles: true, button: 0 }));
-    fireEvent.keyDown(window, { key: 't' });
-    expect(screen.getByRole('button', { name: 'Toggle Switch' })).toBeInTheDocument();
-    fireEvent(cell, new MouseEvent('pointerdown', { bubbles: true, button: 0 }));
-    expect(document.querySelector('[data-tile="0,0"]').getAttribute('data-switch-state')).toBe('open');
-    fireEvent.click(screen.getByRole('button', { name: /^undo$/i }));
-    expect(document.querySelector('[data-tile="0,0"]').getAttribute('data-switch-state')).toBe('closed');
-    fireEvent.click(screen.getByRole('button', { name: /^redo$/i }));
-    expect(document.querySelector('[data-tile="0,0"]').getAttribute('data-switch-state')).toBe('open');
+    fireEvent.click(screen.getByRole('button', { name: /^Eraser$/i }));
+    expect(window.__appDebug.mode).toBe('eraser');
+    fireEvent.click(screen.getByTestId('palette-curve-gentle'));
+    expect(window.__appDebug.mode).toBe('place');
+    expect(window.__appDebug.selectedId).toBe('curve-gentle');
   });
 
-  it('supports Alt+click and shows switch details on hover', () => {
+  it('shows switch details on hover', () => {
     render(<App />);
     fireEvent.click(screen.getByTestId('palette-switch'));
     const cell = document.querySelector('[data-hex="0,0"]');
@@ -61,8 +54,6 @@ describe('railway editor', () => {
     fireEvent(cell, new MouseEvent('pointerover', { bubbles: true }));
     expect(screen.getByTestId('status')).toHaveTextContent('CLOSED');
     expect(screen.getByTestId('status')).toHaveTextContent('(0, 0)');
-    fireEvent(cell, new MouseEvent('pointerdown', { bubbles: true, button: 0, altKey: true }));
-    expect(document.querySelector('[data-tile="0,0"]').getAttribute('data-switch-state')).toBe('open');
   });
 
   it('flips the active brush and updates the ghost preview with H and V', () => {
